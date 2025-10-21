@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>名前を決める — 恋愛シミュレーション</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="center-stage">
+    <div class="name-card">
+      <h2 class="name-title">名前を決める（最大8文字）</h2>
+
+      <div class="kana-mode">
+        <label><input type="radio" name="kanaMode" value="hiragana" checked> ひらがな</label>
+        <label><input type="radio" name="kanaMode" value="katakana"> カタカナ</label>
+      </div>
+
+      <div id="kana-grid" class="kana-grid"></div>
+
+      <div class="name-edit">
+        <div id="name-preview" class="name-preview">—</div>
+        <div class="name-buttons">
+          <button id="btn-backchar" class="vn-btn">⌫</button>
+          <button id="btn-clear" class="vn-btn">クリア</button>
+          <button id="btn-name-done" class="vn-btn primary">決定して進む</button>
+        </div>
+      </div>
+
+      <div class="cancel-link">
+        <a class="vn-btn ghost" href="title.html">タイトルに戻る</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 名前入力ページ用の軽いスクリプト。
+    (function(){
+      const MAX_NAME_LEN = 8;
+      const kanaRows = [
+        ["あ","い","う","え","お","か","き","く","け","こ"],
+        ["さ","し","す","せ","そ","た","ち","つ","て","と"],
+        ["な","に","ぬ","ね","の","は","ひ","ふ","へ","ほ"],
+        ["ま","み","む","め","も","や","ゆ","よ","ら","り"],
+        ["る","れ","ろ","わ","を","ん","が","ぎ","ぐ","げ"]
+      ];
+
+      const grid = document.getElementById("kana-grid");
+      const preview = document.getElementById("name-preview");
+      const modeEls = document.getElementsByName("kanaMode");
+
+      function hiraToKata(h){ return h.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)); }
+
+      function currentMode(){
+        return document.querySelector('input[name="kanaMode"]:checked').value;
+      }
+
+      function renderGrid(){
+        grid.innerHTML = "";
+        const useKat = currentMode() === "katakana";
+        for(const row of kanaRows){
+          for(const ch of row){
+            const val = useKat ? hiraToKata(ch) : ch;
+            const b = document.createElement("button");
+            b.className = "kana-btn vn-btn";
+            b.innerText = val;
+            b.onclick = ()=> appendChar(val);
+            grid.appendChild(b);
+          }
+        }
+      }
+
+      function appendChar(c){
+        let cur = preview.dataset.value || "";
+        if(cur.length >= MAX_NAME_LEN) return;
+        cur += c;
+        setPreview(cur);
+      }
+      function removeLast(){ let cur = preview.dataset.value || ""; cur = cur.slice(0,-1); setPreview(cur); }
+      function clearAll(){ setPreview(""); }
+      function setPreview(s){ preview.dataset.value = s; preview.innerText = s || "—"; }
+
+      // bindings
+      document.getElementById("btn-backchar").onclick = removeLast;
+      document.getElementById("btn-clear").onclick = clearAll;
+      document.getElementById("btn-name-done").onclick = ()=>{
+        const nm = preview.dataset.value || "";
+        if(!nm){ alert("名前を入力してください"); return; }
+        localStorage.setItem("vn_player_name", nm);
+        // go to tutorial page next
+        location.href = "tutorial.html";
+      };
+
+      for(const el of modeEls) el.addEventListener("change", renderGrid);
+
+      // initial
+      renderGrid();
+      setPreview("");
+    })();
+  </script>
+</body>
+</html>
